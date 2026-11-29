@@ -105,8 +105,11 @@ latest_tag() { # the newest release's tag, or nothing
   curl -fsSL ${auth[@]+"${auth[@]}"} "https://api.github.com/repos/$REPO/releases/latest" 2>/dev/null \
     | sed -n 's/^ *"tag_name": *"\([^"]*\)".*/\1/p' | head -1 || true
 }
-fetch() { # fetch <file>: from next to this script if it's there, else from GitHub
-  if [ -n "$SRC" ] && [ -f "$SRC/$1" ] && [ -f "$SRC/docker-compose.yaml" ]; then
+# The files next to this script are the source only in a checkout (deploy/ beside server.js). Run from an
+# installed stack, the compose file next to it is the old one this run is meant to replace.
+[ -n "$SRC" ] && [ -f "$SRC/../server.js" ] && [ -f "$SRC/docker-compose.yaml" ] || SRC=""
+fetch() { # fetch <file>: from the checkout this script is in, else from GitHub
+  if [ -n "$SRC" ] && [ -f "$SRC/$1" ]; then
     [ "$SRC" = "$DIR" ] || cp "$SRC/$1" "$DIR/$1"
     return
   fi
@@ -122,7 +125,7 @@ fetch() { # fetch <file>: from next to this script if it's there, else from GitH
 
 say "Writing the stack to $DIR"
 fetch docker-compose.yaml
-if [ -f "$DIR/Caddyfile" ] && [ "$SRC" != "$DIR" ]; then
+if [ -f "$DIR/Caddyfile" ]; then
   echo "  Caddyfile: kept the one that's there"
 else
   fetch Caddyfile
